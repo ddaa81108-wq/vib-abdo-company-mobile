@@ -17,6 +17,7 @@ class SseRealtimeService implements RealtimeService {
     required Dio dio,
     required SequenceCursor cursor,
     this.topics = RealtimeTopics.all,
+    this.idleTimeout = const Duration(seconds: 45),
     Random? random,
   })  : _dio = dio,
         _cursor = cursor,
@@ -25,6 +26,8 @@ class SseRealtimeService implements RealtimeService {
   final Dio _dio;
   final SequenceCursor _cursor;
   final Set<String> topics;
+  // Server comments arrive every 25 seconds. Silence must restore polling.
+  final Duration idleTimeout;
   final Random _random;
 
   final _signals = StreamController<RealtimeSignal>.broadcast();
@@ -33,6 +36,8 @@ class SseRealtimeService implements RealtimeService {
   bool _running = false;
   bool _isConnected = false;
   int _failures = 0;
+  int _generation = 0;
+  bool _current(int generation) => _running && generation == _generation;
 
   @override
   Stream<RealtimeSignal> get signals => _signals.stream;
@@ -48,12 +53,13 @@ class SseRealtimeService implements RealtimeService {
   Future<void> start() async {
     if (_running) return;
     _running = true;
-    unawaited(_loop());
+    unawaited(_loop(++_generation));
   }
 
   @override
   Future<void> stop() async {
     _running = false;
+    _generation++;
     _cancel?.cancel('stopped');
     _setConnected(false);
   }
@@ -64,12 +70,14 @@ class SseRealtimeService implements RealtimeService {
     if (!_connected.isClosed) _connected.add(v);
   }
 
-  Future<void> _loop() async {
-    while (_running) {
+  Future<void> _loop(int generation) async {
+    while (_current(generation)) {
       try {
-        await _connectOnce();
+        await _connectOnce(generation);
+        if (!_current(generation)) return;
         _failures = 0;
       } catch (error) {
+        if (!_current(generation)) return;
         // 401/419 ends the loop. Backoff would reconnect forever after logout.
         if (isUnrecoverableSessionError(error)) {
           _running = false;
@@ -78,7 +86,7 @@ class SseRealtimeService implements RealtimeService {
         }
       }
       _setConnected(false);
-      if (!_running) break;
+      if (!_current(generation)) break;
       await Future<void>.delayed(_backoff());
     }
   }
@@ -89,12 +97,13 @@ class SseRealtimeService implements RealtimeService {
     return Duration(milliseconds: (exp * jitter).round());
   }
 
-  Future<void> _connectOnce() async {
-    _cancel = CancelToken();
+  Future<void> _connectOnce(int generation) async {
+    final cancel = CancelToken();
+    _cancel = cancel;
     final res = await _dio.get<ResponseBody>(
       ApiEndpoints.events,
       queryParameters: {'after': _cursor.value},
-      cancelToken: _cancel,
+      cancelToken: cancel,
       options: Options(
         responseType: ResponseType.stream,
         receiveTimeout: Duration.zero, // long-lived stream
@@ -103,7 +112,7 @@ class SseRealtimeService implements RealtimeService {
       ),
     );
     final body = res.data;
-    if (body == null) return;
+    if (body == null || !_current(generation)) return;
 
     _setConnected(true);
     _failures = 0;
@@ -115,30 +124,37 @@ class SseRealtimeService implements RealtimeService {
     final data = StringBuffer();
 
     final lines = body.stream
+        .timeout(idleTimeout)
         .cast<List<int>>()
         .transform(utf8.decoder)
         .transform(const LineSplitter());
-    await for (final line in lines) {
-      if (!_running) break;
-      if (line.isEmpty) {
-        _dispatch(event, id, data.toString());
-        event = null;
-        id = null;
-        data.clear();
-      } else if (line.startsWith(':')) {
-        // comment / heartbeat
-      } else if (line.startsWith('event:')) {
-        event = line.substring(6).trim();
-      } else if (line.startsWith('id:')) {
-        id = line.substring(3).trim();
-      } else if (line.startsWith('data:')) {
-        if (data.isNotEmpty) data.write('\n');
-        data.write(line.substring(5).trimLeft());
+    try {
+      await for (final line in lines) {
+        if (!_current(generation)) break;
+        if (line.isEmpty) {
+          _dispatch(event, id, data.toString());
+          event = null;
+          id = null;
+          data.clear();
+        } else if (line.startsWith(':')) {
+          // comment / heartbeat
+        } else if (line.startsWith('event:')) {
+          event = line.substring(6).trim();
+        } else if (line.startsWith('id:')) {
+          id = line.substring(3).trim();
+        } else if (line.startsWith('data:')) {
+          if (data.isNotEmpty) data.write('\n');
+          data.write(line.substring(5).trimLeft());
+        }
       }
+    } finally {
+      cancel.cancel('stream closed');
     }
   }
 
   void _dispatch(String? event, String? id, String data) {
+    // SSE comment-only heartbeats are transport activity, not changed data.
+    if (event == null && id == null && data.isEmpty) return;
     final topic = event ?? 'message';
     if (topic == RealtimeTopics.fullResyncRequired) {
       _signals.add(RealtimeSignal.resync);

@@ -29,7 +29,7 @@ typedef DelayStarter = DelayHandle Function(
 class NotificationSignalBridge {
   NotificationSignalBridge({
     required this.refresh,
-    this.wait = const Duration(milliseconds: 400),
+    this.wait = const Duration(milliseconds: 16),
     DelayStarter? startDelay,
   }) : _startDelay = startDelay ?? _timerDelay;
 
@@ -38,6 +38,9 @@ class NotificationSignalBridge {
   final DelayStarter _startDelay;
   DelayHandle? _pending;
   var _skippedConnect = false;
+  var _refreshing = false;
+  var _dirty = false;
+  var _generation = 0;
   int refreshCalls = 0;
 
   static DelayHandle _timerDelay(Duration delay, void Function() callback) {
@@ -49,15 +52,37 @@ class NotificationSignalBridge {
       _skippedConnect = true;
       return;
     }
-    _pending?.cancel();
+    _dirty = true;
+    _schedule();
+  }
+
+  void _schedule() {
+    if (_pending != null || _refreshing || !_dirty) return;
+    final generation = _generation;
     _pending = _startDelay(wait, () {
       _pending = null;
-      refreshCalls++;
-      refresh();
+      if (generation == _generation) unawaited(_flush(generation));
     });
   }
 
+  Future<void> _flush(int generation) async {
+    _dirty = false;
+    _refreshing = true;
+    refreshCalls++;
+    try {
+      await refresh();
+    } finally {
+      if (generation == _generation) {
+        _refreshing = false;
+        _schedule();
+      }
+    }
+  }
+
   void stop() {
+    _generation++;
+    _dirty = false;
+    _refreshing = false;
     _pending?.cancel();
     _pending = null;
   }
