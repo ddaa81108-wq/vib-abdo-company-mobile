@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 
 import 'api/api_providers.dart';
+import 'diagnostics/app_release.dart';
 import 'app.dart';
 import 'error_handling/error_handler.dart';
 import 'features/notifications/notification_permission_registration.dart';
@@ -26,6 +27,7 @@ Future<void> main() async {
   rejectFakeApiInRelease(kUseFakeApiFromEnvironment);
 
   WidgetsFlutterBinding.ensureInitialized();
+  await AppRelease.initialize();
   final pushTransport = await resolveAppPushTransport();
   const errors = ErrorHandler();
   FlutterError.onError = (details) {
@@ -46,7 +48,7 @@ Future<void> main() async {
   final stores = AppSecureStores();
   final pushGate = PushSessionGate();
   final layer = ApiLayer.create(
-    config: ApiConfig.fromEnvironment(),
+    config: ApiConfig.fromEnvironment(clientBuild: AppRelease.current.header),
     cookieStore: stores.cookies,
     tokenStorage: stores.tokens,
     push: AppPushService(),

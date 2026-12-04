@@ -60,6 +60,7 @@ class ApiConfig {
 
   const ApiConfig({
     required this.baseUrl,
+    this.clientBuild,
     this.connectTimeout = const Duration(seconds: 15),
     this.receiveTimeout = const Duration(seconds: 30),
     this.useFakeApi = false,
@@ -74,6 +75,7 @@ class ApiConfig {
   /// Origin only, e.g. https://host — paths in ApiEndpoints already start with /api.
   /// Empty in fake mode. Real mode is rejected unless this is an http(s) origin.
   final String baseUrl;
+  final String? clientBuild;
   final Duration connectTimeout;
   final Duration receiveTimeout;
   final bool useFakeApi;
@@ -101,7 +103,7 @@ class ApiConfig {
   ///
   /// Release compilation rejects `USE_FAKE_API=true` (the default). Debug and
   /// tests keep that default. See [ReleaseFakeApiGuard].
-  factory ApiConfig.fromEnvironment() {
+  factory ApiConfig.fromEnvironment({String? clientBuild}) {
     const ReleaseFakeApiGuard();
     const useFakeApi = kUseFakeApiFromEnvironment;
     const apiBase = String.fromEnvironment('API_BASE');
@@ -111,6 +113,7 @@ class ApiConfig {
     const rate = String.fromEnvironment('RATE_WIRE_FORMAT');
     const totals = String.fromEnvironment('EMPLOYEE_TOTALS_SOURCE');
     final config = ApiConfig.fromDefines(
+      clientBuild: clientBuild,
       useFakeApi: useFakeApi,
       apiBase: apiBase,
       enableDebugLogging: debug,
@@ -130,6 +133,7 @@ class ApiConfig {
   /// Same rules as [fromEnvironment], with explicit values so tests can cover
   /// real mode without rebuilding under a different `--dart-define`.
   factory ApiConfig.fromDefines({
+    String? clientBuild,
     required bool useFakeApi,
     required String apiBase,
     bool enableDebugLogging = false,
@@ -144,6 +148,7 @@ class ApiConfig {
     return ApiConfig(
       // Fake mode never opens a socket, so a host is neither required nor kept.
       baseUrl: useFakeApi ? '' : requireRealBaseUrl(apiBase),
+      clientBuild: clientBuild,
       connectTimeout: connectTimeout,
       receiveTimeout: receiveTimeout,
       useFakeApi: useFakeApi,

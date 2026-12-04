@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../api/api_providers.dart';
+import '../../diagnostics/release_tile.dart';
 import '../../error_handling/error_handler.dart';
 import '../../state/section_providers.dart';
 import '../../state/session_providers.dart';
@@ -148,6 +149,7 @@ class AccountScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(AppStrings.noLanguage, style: theme.textTheme.bodySmall),
+        const ReleaseTile(),
       ],
     );
   }

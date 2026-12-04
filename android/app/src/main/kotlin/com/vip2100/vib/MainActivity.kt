@@ -124,6 +124,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        BuildInfoChannel.install(this, flutterEngine.dartExecutor.binaryMessenger)
         secureWindowAtStart()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app/screen_security")
             .setMethodCallHandler { call, result ->

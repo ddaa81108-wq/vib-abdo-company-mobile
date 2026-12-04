@@ -39,9 +39,13 @@ class DioApiClient implements ApiClient {
         connectTimeout: config.connectTimeout,
         receiveTimeout: config.receiveTimeout,
         responseType: ResponseType.json,
-        headers: const {
+        headers: {
           'Accept': 'application/json',
           ApiConfig.clientApiVersionHeader: ApiConfig.clientApiVersion,
+          if (config.clientBuild != null &&
+              RegExp(r'^android:[a-zA-Z0-9.+_-]{1,80}$')
+                  .hasMatch(config.clientBuild!))
+            'X-Client-Build': config.clientBuild!,
         },
       );
 

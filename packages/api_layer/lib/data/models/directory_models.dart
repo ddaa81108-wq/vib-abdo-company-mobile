@@ -185,24 +185,26 @@ class ServerHealth {
     required this.apiVersion,
     required this.schemaVersion,
     required this.uiVersion,
+    this.commit,
   });
 
   final String? status;
   final String? apiVersion;
   final String? schemaVersion;
   final String? uiVersion;
+  final String? commit;
 
   factory ServerHealth.fromData(Object? data) {
     final json = asJson(data);
     return ServerHealth(
       status: json['status'] is String ? json['status'] as String : null,
-      apiVersion:
-          json['apiVersion'] is String ? json['apiVersion'] as String : null,
-      schemaVersion: json['schemaVersion'] is String
-          ? json['schemaVersion'] as String
-          : null,
+      apiVersion: json['apiVersion']?.toString(),
+      schemaVersion: json['schemaVersion']?.toString(),
       uiVersion:
           json['uiVersion'] is String ? json['uiVersion'] as String : null,
+      commit: json['build'] is Map && (json['build'] as Map)['commit'] is String
+          ? (json['build'] as Map)['commit'] as String
+          : null,
     );
   }
 }
