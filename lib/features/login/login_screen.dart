@@ -110,7 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   TextField(
                                     key: LoginScreen.usernameKey,
                                     controller: _username,
-                                    enabled: !busy && online,
+                                    enabled: !busy,
                                     keyboardType: TextInputType.emailAddress,
                                     textDirection: TextDirection.ltr,
                                     textAlign: TextAlign.right,
@@ -132,8 +132,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         child: TextField(
                                           key: LoginScreen.passwordKey,
                                           controller: _password,
-                                          enabled: !busy && online,
+                                          enabled: !busy,
                                           obscureText: _obscure,
+                                          keyboardType:
+                                              TextInputType.visiblePassword,
+                                          textInputAction: TextInputAction.done,
+                                          autocorrect: false,
+                                          enableSuggestions: false,
                                           textDirection: TextDirection.ltr,
                                           textAlign: TextAlign.right,
                                           autofillHints: const [
@@ -248,6 +253,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _submit() {
+    if (!ref.read(onlineProvider) ||
+        ref.read(loginControllerProvider).isLoading)
+      return;
     ref
         .read(loginControllerProvider.notifier)
         .submit(_username.text, _password.text);
