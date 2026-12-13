@@ -29,8 +29,8 @@ void main() {
     expect(ignored.exitCode, 0, reason: ignored.stderr.toString());
 
     final skipped = await Process.run(
-      'bash',
-      ['tool/decode_google_services_json.sh'],
+      'dart',
+      ['tool/decode_google_services_json.dart'],
       environment: {
         'GOOGLE_SERVICES_JSON_BASE64': '',
         'GOOGLE_SERVICES_JSON_DEST': dest,
@@ -59,8 +59,8 @@ void main() {
     });
     final encoded = base64Encode(utf8.encode(payload));
     final result = await Process.run(
-      'bash',
-      ['tool/decode_google_services_json.sh'],
+      'dart',
+      ['tool/decode_google_services_json.dart'],
       environment: {
         'GOOGLE_SERVICES_JSON_BASE64': encoded,
         'GOOGLE_SERVICES_JSON_DEST': dest,
@@ -94,8 +94,8 @@ void main() {
         ],
       });
       final result = await Process.run(
-        'bash',
-        ['tool/decode_google_services_json.sh'],
+        'dart',
+        ['tool/decode_google_services_json.dart'],
         environment: {
           'GOOGLE_SERVICES_JSON_BASE64': base64Encode(utf8.encode(payload)),
           'GOOGLE_SERVICES_JSON_DEST': dest,
@@ -110,8 +110,8 @@ void main() {
 
   test('non-JSON is rejected and the temp file is removed', () async {
     final result = await Process.run(
-      'bash',
-      ['tool/decode_google_services_json.sh'],
+      'dart',
+      ['tool/decode_google_services_json.dart'],
       environment: {
         'GOOGLE_SERVICES_JSON_BASE64': base64Encode(utf8.encode('nope')),
         'GOOGLE_SERVICES_JSON_DEST': dest,
