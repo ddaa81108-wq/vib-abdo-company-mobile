@@ -117,7 +117,7 @@ abstract final class _MText {
   static const rowTotal = 'الإجمالي';
   static const noRows = 'لا توجد صفوف لهذا اليوم.';
   static const status = 'حالة اليوم';
-  static const addRow = '+ صف';
+  static const addRow = 'إضافة صف';
   static const share = 'مشاركة الملخص';
   static const saving = 'جارٍ الحفظ…';
   static const saved = 'تم الحفظ';
@@ -493,17 +493,20 @@ class _DayViewState extends ConsumerState<_DayView> {
 
   void _addRow() {
     if (!_canEdit) return;
+    final value = FocusNode()..addListener(_scheduleLeaveCheck);
     setState(() {
       final row = _listenedRow(_EntryFields());
-      final value = FocusNode()..addListener(_scheduleLeaveCheck);
       final commission = FocusNode()..addListener(_scheduleLeaveCheck);
       _rows = [..._rows, row];
       _foci.add(value);
       _foci.add(commission);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _foci.length < 2) return;
-      _foci[_foci.length - 2].requestFocus();
+      if (!mounted || !_foci.contains(value)) return;
+      final rowContext = value.context;
+      if (rowContext == null) return;
+      value.requestFocus();
+      Scrollable.ensureVisible(rowContext, alignment: 0.85);
     });
   }
 
@@ -1036,12 +1039,6 @@ class _DayViewState extends ConsumerState<_DayView> {
                   ),
                 ],
               ),
-              if (editing)
-                _goldOvalButton(
-                  key: const Key('masraweya-add-row'),
-                  label: _MText.addRow,
-                  onPressed: _addRow,
-                ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -1099,6 +1096,16 @@ class _DayViewState extends ConsumerState<_DayView> {
                 ],
             ],
           ),
+          if (editing) ...[
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: _goldOvalButton(
+                key: const Key('masraweya-add-row'),
+                label: _MText.addRow,
+                onPressed: _addRow,
+              ),
+            ),
+          ],
         ],
       ),
     );

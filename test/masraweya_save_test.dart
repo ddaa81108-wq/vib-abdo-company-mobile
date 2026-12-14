@@ -185,6 +185,8 @@ void main() {
     await signIn(tester, username: 'admin.demo', password: 'demo-only');
     await go(tester, '/masraweya');
 
+    await tester.ensureVisible(find.byKey(const Key('masraweya-add-row')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('masraweya-add-row')));
     await settle(tester);
     expect(
@@ -318,6 +320,7 @@ void main() {
     expect(amount(tester, 'masraweya-remaining'), '8,950 ج.م');
 
     await tester.ensureVisible(find.byKey(const Key('masraweya-add-row')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('masraweya-add-row')));
     await settle(tester);
     expect(rowAmount(tester, 1), '—');
@@ -443,6 +446,8 @@ void main() {
     await tester.runAsync(loadScreenshotFonts);
     await signIn(tester, username: 'admin.demo', password: 'demo-only');
     await go(tester, '/masraweya');
+    await tester.ensureVisible(find.byKey(const Key('masraweya-add-row')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('masraweya-add-row')));
     await settle(tester);
     await enterField(tester, const Key('masraweya-entry-value-field-1'), '500');

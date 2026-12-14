@@ -82,6 +82,8 @@ void main() {
     final before = tester.getRect(
       find.byKey(const Key('masraweya-work-table')),
     );
+    await tester.ensureVisible(find.byKey(const Key('masraweya-add-row')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('masraweya-add-row')));
     await settle(tester);
     expect(

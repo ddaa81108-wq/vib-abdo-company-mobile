@@ -28,12 +28,14 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
   var _obscure = true;
 
   @override
   void dispose() {
     _username.dispose();
     _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -82,147 +84,140 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         children: [
                           _DesignCard(
                             cream: cream,
-                            child: AutofillGroup(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    'VIB',
-                                    textAlign: TextAlign.left,
-                                    style: previewType(
-                                      22,
-                                      700,
-                                      color: const Color(0xFF071525),
-                                      height: 1,
-                                    ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'VIB',
+                                  textAlign: TextAlign.left,
+                                  style: previewType(
+                                    22,
+                                    700,
+                                    color: const Color(0xFF071525),
+                                    height: 1,
                                   ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'أهلًا بك',
-                                    style: previewType(
-                                      26,
-                                      700,
-                                      color: ink,
-                                      height: 1,
-                                    ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'أهلًا بك',
+                                  style: previewType(
+                                    26,
+                                    700,
+                                    color: ink,
+                                    height: 1,
                                   ),
-                                  const SizedBox(height: 14),
-                                  TextField(
-                                    key: LoginScreen.usernameKey,
-                                    controller: _username,
-                                    enabled: !busy,
-                                    keyboardType: TextInputType.emailAddress,
-                                    textDirection: TextDirection.ltr,
-                                    textAlign: TextAlign.right,
-                                    textInputAction: TextInputAction.next,
-                                    autofillHints: const [
-                                      AutofillHints.username,
-                                    ],
-                                    style: previewType(15, 600, color: ink),
-                                    decoration: _fieldDecoration(
-                                      'اسم المستخدم',
-                                      fill: field,
-                                      hintColor: hint,
-                                    ),
+                                ),
+                                const SizedBox(height: 14),
+                                TextField(
+                                  key: LoginScreen.usernameKey,
+                                  controller: _username,
+                                  onSubmitted: (_) =>
+                                      _passwordFocus.requestFocus(),
+                                  enabled: !busy,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textDirection: TextDirection.ltr,
+                                  textAlign: TextAlign.right,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: null,
+                                  style: previewType(15, 600, color: ink),
+                                  decoration: _fieldDecoration(
+                                    'اسم المستخدم',
+                                    fill: field,
+                                    hintColor: hint,
                                   ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: TextField(
-                                          key: LoginScreen.passwordKey,
-                                          controller: _password,
-                                          enabled: !busy,
-                                          obscureText: _obscure,
-                                          keyboardType:
-                                              TextInputType.visiblePassword,
-                                          textInputAction: TextInputAction.done,
-                                          autocorrect: false,
-                                          enableSuggestions: false,
-                                          textDirection: TextDirection.ltr,
-                                          textAlign: TextAlign.right,
-                                          autofillHints: const [
-                                            AutofillHints.password,
-                                          ],
-                                          onSubmitted: (_) => _submit(),
-                                          style: previewType(
-                                            15,
-                                            600,
-                                            color: ink,
-                                          ),
-                                          decoration: _fieldDecoration(
-                                            AppStrings.password,
-                                            fill: field,
-                                            hintColor: hint,
-                                          ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        key: LoginScreen.passwordKey,
+                                        controller: _password,
+                                        focusNode: _passwordFocus,
+                                        enabled: !busy,
+                                        obscureText: _obscure,
+                                        keyboardType:
+                                            TextInputType.visiblePassword,
+                                        textInputAction: TextInputAction.done,
+                                        autocorrect: false,
+                                        enableSuggestions: false,
+                                        textDirection: TextDirection.ltr,
+                                        textAlign: TextAlign.right,
+                                        autofillHints: null,
+                                        onSubmitted: (_) => _submit(),
+                                        style: previewType(15, 600, color: ink),
+                                        decoration: _fieldDecoration(
+                                          AppStrings.password,
+                                          fill: field,
+                                          hintColor: hint,
                                         ),
                                       ),
-                                      IconButton(
-                                        tooltip: _obscure
-                                            ? AppStrings.showPassword
-                                            : AppStrings.hidePassword,
-                                        onPressed: busy
-                                            ? null
-                                            : () => setState(
-                                                () => _obscure = !_obscure,
-                                              ),
-                                        icon: Icon(
-                                          _obscure
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
-                                          color: ink,
-                                          size: 20,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (notice != null) ...[
-                                    const SizedBox(height: 12),
-                                    SessionExpiredNotice(message: notice),
-                                  ],
-                                  if (message != null) ...[
-                                    const SizedBox(height: 12),
-                                    _LoginError(
-                                      message: message,
-                                      noticeKey: LoginScreen.errorKey,
                                     ),
-                                  ],
-                                  if (!online) ...[
-                                    const SizedBox(height: 12),
-                                    _LoginError(message: AppStrings.offline),
-                                  ],
-                                  const SizedBox(height: 14),
-                                  FilledButton(
-                                    key: LoginScreen.submitKey,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: const Color(0xFF071525),
-                                      foregroundColor: const Color(0xFFF6E7A8),
-                                      disabledBackgroundColor: const Color(
-                                        0xFF243044,
-                                      ),
-                                      disabledForegroundColor: const Color(
-                                        0xFFD9C89A,
-                                      ),
-                                      minimumSize: const Size.fromHeight(52),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(18),
-                                      ),
-                                      textStyle: previewType(16, 700),
-                                    ),
-                                    onPressed: busy || !online ? null : _submit,
-                                    child: busy
-                                        ? const SizedBox(
-                                            width: 22,
-                                            height: 22,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Color(0xFFF6E7A8),
+                                    IconButton(
+                                      tooltip: _obscure
+                                          ? AppStrings.showPassword
+                                          : AppStrings.hidePassword,
+                                      onPressed: busy
+                                          ? null
+                                          : () => setState(
+                                              () => _obscure = !_obscure,
                                             ),
-                                          )
-                                        : const Text(AppStrings.signIn),
+                                      icon: Icon(
+                                        _obscure
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        color: ink,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (notice != null) ...[
+                                  const SizedBox(height: 12),
+                                  SessionExpiredNotice(message: notice),
+                                ],
+                                if (message != null) ...[
+                                  const SizedBox(height: 12),
+                                  _LoginError(
+                                    message: message,
+                                    noticeKey: LoginScreen.errorKey,
                                   ),
                                 ],
-                              ),
+                                if (!online) ...[
+                                  const SizedBox(height: 12),
+                                  _LoginError(message: AppStrings.offline),
+                                ],
+                                const SizedBox(height: 14),
+                                FilledButton(
+                                  key: LoginScreen.submitKey,
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFF071525),
+                                    foregroundColor: const Color(0xFFF6E7A8),
+                                    disabledBackgroundColor: const Color(
+                                      0xFF243044,
+                                    ),
+                                    disabledForegroundColor: const Color(
+                                      0xFFD9C89A,
+                                    ),
+                                    minimumSize: const Size.fromHeight(52),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    textStyle: previewType(16, 700),
+                                  ),
+                                  onPressed: busy || !online ? null : _submit,
+                                  child: busy
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Color(0xFFF6E7A8),
+                                          ),
+                                        )
+                                      : const Text(AppStrings.signIn),
+                                ),
+                              ],
                             ),
                           ),
                         ],

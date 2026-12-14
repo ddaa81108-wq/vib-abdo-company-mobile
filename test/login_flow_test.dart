@@ -36,8 +36,14 @@ void main() {
       await tester.pump();
       expect(edit.focusNode.hasFocus, isTrue);
       expect(tester.widget<TextField>(password).enabled, isTrue);
-      tester.testTextInput.enterText('LongPassword!123456789');
-      await tester.pump();
+      const fullPassword = 'LongPassword!123456789';
+      for (var length = 1; length <= fullPassword.length; length++) {
+        final prefix = fullPassword.substring(0, length);
+        tester.testTextInput.enterText(prefix);
+        await tester.pump();
+        expect(edit.focusNode.hasFocus, isTrue, reason: 'character $length');
+        expect(edit.controller.text, prefix);
+      }
       expect(edit.controller.text, 'LongPassword!123456789');
       expect(
         tester
